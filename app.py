@@ -8,6 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PORT = 8080
+for _a in sys.argv:
+    if _a.startswith("--port="):
+        PORT = int(_a.split("=", 1)[1])
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEMO = "--demo" in sys.argv
 
@@ -352,7 +355,18 @@ def lan_urls():
 
 
 def main():
-    srv = ThreadingHTTPServer(("0.0.0.0", PORT), H)
+    global PORT
+    srv = None
+    for p in [PORT] + list(range(8081, 8100)):
+        try:
+            srv = ThreadingHTTPServer(("0.0.0.0", p), H)
+            PORT = p
+            break
+        except OSError:
+            continue
+    if srv is None:
+        print("Не нашёл свободный порт 8080-8099. Запусти с --port=9000")
+        return
     url = "http://localhost:%d" % PORT
     print("Bridge Aligner запущен" + (" в ДЕМО-режиме" if DEMO else ""))
     print("На этом компьютере: " + url)
